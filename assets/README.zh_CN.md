@@ -31,52 +31,24 @@
 - 许可允许时保留可编辑源文件，并记录来源与许可。
 - 图片中不得包含设备二维码秘密、凭证或个人数据。
 
-## Taku 旋转档案
+构建需要的两个本地品牌文件均来自 POKE 官方 RGB 标志 ZIP。`tools/pack_poke_brand.py` 生成用于个人主页的 `images/poke-card-lockup.png`（128 × 33，RGBA），并在仓库根目录的 `main/poke_brand_assets.c` 中写入页眉（47 × 24）和开机标志（144 × 114）的 LVGL A8 蒙版。[生成品牌素材及个人页面](../README.zh_CN.md#制作个人胸牌)
 
-Taku 源素材和渲染衍生文件仅保留在本地。整个 `assets/models/taku/` 与
-`assets/images/taku/` 目录均排除出 Git；公开分支仅包含工具及来源网址／校验值元数据。
+## POKE ROBOTICS 动作素材
 
-| 素材 | 格式与用途 |
+| 本地文件 | 用途 |
 | --- | --- |
-| `models/taku/body.glb` | 原始 Draco 压缩模型，由 Dyna 的 Base64 响应解码，共 1,445,136 字节。 |
-| `models/taku/kinematics.json` · `trajectory.json` | 官方连杆层级与默认关节姿态。 |
-| [`tools/taku/sources.json`](../tools/taku/sources.json) | 公开的来源网址、源文件哈希、获取日期与许可说明，不含模型或姿态内容。 |
-| `images/taku/turntable.rgb565` | 72 张不透明的 160 × 216 图片，RGB565 小端、逐行排列，每帧 69,120 字节，总计 4,976,640 字节，嵌入应用只读 Flash。 |
-| `images/taku/manifest.json` | 尺寸、角度与帧号约定、源文件与帧哈希、渲染配置及浏览器版本。 |
-| `images/taku/front.png` | 同一管线生成的正面参考图。 |
+| `models/body1014/body1014.stp` | 用户提供的 `本体1014.stp`，由 Siemens NX 导出为 STEP AP214。原文件为 81,750,585 字节，SHA-256 为 `2c678cf25f1ecb51281f50c00841e38e07024c39b071419abb1c1db693d18647`。 |
+| `models/body1014/poke_v0_3_1_simplified/` | POKE 的手臂、Aipom 灵巧手 URDF 与外观 STL，取自 robot-descriptions 修订 `6c5338e3ad53`。 |
+| `images/body1014/turntable.rgb565` | 12 秒挥手转台的 144 张完整参考图，每张 160 × 216 像素，用于主机逐像素验证。 |
+| `images/body1014/turntable.tiles.rgb565`、`turntable.tiles.inc` | 构建时打包使用的挥手图像和每个矩形的尺寸、位置及数据偏移。上下两条图像分别裁去背景留白，再按原坐标显示。 |
+| `images/body1014/heart.rgb565` | 从正面招手过渡到胸前比心、中央显出半透明像素爱心的 30 帧，共 2,073,600 字节。固件反向读取同一个帧包完成收手。 |
+| `images/body1014/pulse.rgb565` | 半透明心跳与机身混合后的 22 帧局部画面，每帧 80 × 80 像素，格式为 RGB565。比心定格时每 50 毫秒在姿势图像的 (40, 84) 处显示一帧，共 281,600 字节。 |
+| `images/body1014/azimuth.u16le` | 144 帧挥手画面各自对应的实际镜头角度，以小端 16 位整数存储，单位为度。 |
+| `images/body1014/manifest.json` | 帧尺寸、镜头角度、像素格式，以及原文件、三个帧包和各帧的 SHA-256。 |
 
-来源：[Dyna 的 Taku 介绍](https://www.dyna.co/dyna-2.1)、
-[模型](https://www.dyna.co/assets/we/dvt1_body.glb.txt)、
-[关节层级](https://www.dyna.co/assets/we/dvt1_kin.json)和
-[默认姿态](https://www.dyna.co/assets/we/damping_traj.json)。
-未发现专门的模型再分发许可。模型及渲染衍生图仍保留上游权利，
-本仓库的 MIT 许可不能证明这些素材也采用该许可。
+固件和桌面预览构建时都会运行 `tools/body1014/pack_strips.py`，从渲染好的 RGB565 输入在各自的构建目录生成 `turntable.strips.bin` 和图像描述表。当前三组动画的压缩包共 2,111,050 字节，含条带偏移表。每个八行条带均可独立解码，比心动作可按原顺序或倒序播放。
 
-渲染器按官方关节和默认姿态组装模型，再沿用官网查看器的白色机身、浅色面罩、
-银灰关节外壳、深色轮胎／夹爪细节及双眼贴花形状。
-以官方 [Taku 渲染图](https://www.dyna.co/assets/research/we-ingredients-taku-render.png)为视觉参考，
-通过中性灯光保留白色观感。
-固定正交相机容纳所有角度，3 倍超采样后量化为 RGB565。
-背景 `#080A0D` 量化为 `0x0841`。帧 0／18／36／54 分别是正面／侧面／背面／另一侧，
-每步 5 度。原始 GLB 不包含内嵌动画片段。
-
-在获准的本地使用范围内，使用 Node.js 20+ 和本机 Chrome／Chromium 下载并重新生成：
-
-```sh
-cd tools/taku
-npm ci
-npm run fetch-assets
-npm run render
-npm run verify
-```
-
-可用 `CHROME_PATH` 指定浏览器路径。依赖版本锁定在 `tools/taku/package-lock.json`，
-清单记录实际浏览器版本。浏览器或 GPU 变化可能改变像素哈希，重新生成后应检查多视角拼图并重跑检查。
-PNG／GIF 预览输出到 `build/taku-preview/`。
-本地素材齐全时，静态检查无需 Node.js 即可核对二进制尺寸、源文件／帧哈希、
-固件尺寸约定、帧差异及清晰边缘。全部素材缺失时静态检查会明确跳过素材测试；
-素材不完整则报错。固件检查始终要求本地素材齐全。
-参见[应用说明](../README.zh_CN.md)。
+模型和渲染结果用于本地开发。用户未提供再分发许可，两个素材目录均由 Git 忽略。本地渲染和构建命令见分支说明。[POKE ROBOTICS](../README.zh_CN.md)
 
 ## 音乐与音效（music）
 

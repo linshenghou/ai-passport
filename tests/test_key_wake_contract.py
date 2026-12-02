@@ -35,11 +35,10 @@ class KeyWakeGuardWiringTest(unittest.TestCase):
         cls.main = read("main/main.c")
 
     def test_on_key_consumes_the_guard_before_the_readiness_check(self) -> None:
-        # A release can arrive after the post-init voltage sample but before input
-        # dispatch is ready. on_key must run the guard first so that release still
-        # disarms it, instead of being discarded by the readiness early-return.
+        # END can arrive between the post-init voltage sample and input readiness.
+        # The guard must receive that END with its originating button.
         body = function_body(self.main, "on_key")
-        self.assertIn("key_guard_consume(", body)
+        self.assertRegex(body, r"key_guard_consume\(\s*&s_key_guard\s*,\s*btn\s*,\s*ev\s*==\s*BSP_BTN_END\s*,")
         self.assertLess(body.index("key_guard_consume("), body.index("!s_input_ready"))
 
 

@@ -4,6 +4,7 @@
 /* Match the firmware's color format, font inventory, and single software renderer.
  * Host rendering verifies pixels and layout, not ESP32 timing or memory margins. */
 #define LV_COLOR_DEPTH 16
+#define LV_USE_LZ4_INTERNAL 1
 #define LV_USE_OS LV_OS_NONE
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_CLIB
 #define LV_USE_STDLIB_STRING LV_STDLIB_CLIB

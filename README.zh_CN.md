@@ -1,91 +1,108 @@
 **简体中文** · [English](README.md)
 
-# Taku 旋转档案
+# POKE ROBOTICS
 
-将 AI Passport 变成口袋里的机器人档案：白色机身、浅色面罩和银灰关节外壳的 Taku
-在深色工程展示区中旋转，搭配深蓝黑色页眉与底部视角栏、白色及淡蓝色文字，
-以及视角标记、角度读数和电量状态。
-本分支开机直接进入应用。
+开机品牌标志显示 1.2 秒后，个人主页展示佩戴者的照片、姓名和品牌粉色（`#F7C9D7`）的官方横排「poke 破壳机器人」标志。短按确定键进入名片页，上方是 vCard 二维码，下方单独展示吉祥物原图。访客用支持 vCard 的手机相机离线扫码，即可将姓名和手机号存入通讯录。
 
-## 操作
+刚克隆的源码可直接运行 `./tools/validate.sh --static`。构建完整固件还需准备本地机器人模型和渲染帧、从 POKE 官方标志 ZIP 生成的两个品牌文件，以及佩戴者的个人主页和联系人页面。
 
-- 开机自动循环播放 360 度旋转动画。
-- 短按 **确定键** 暂停或继续。
-- 短按 **上键／下键** 选择前一个或后一个固定视角，同时暂停。
-- 长按 **确定键** 回到正面并继续播放。
+胸牌有上、下、确定三个功能键，另有一个独立的电源键控制开关机。
 
-双击上／下键移动两个视角，双击确定键切换一次播放状态。
-暂停后无操作 30 秒调暗背光，2 分钟后关闭背光。首次按键只恢复亮度，不改变视角。
-这仅关闭屏幕显示，MCU 不进入深度睡眠。
+| 页面 | 按键 | 操作 |
+| --- | --- | --- |
+| 个人主页 | 短按确定键 | 显示联系人二维码 |
+| 名片页或机器人页 | 短按确定键 | 返回个人主页 |
+| 任意胸牌页面 | 短按下键 | 显示挥手的机器人 |
+| 任意胸牌页面 | 短按上键 | 机器人比心一次，随后继续挥手 |
+| 任意胸牌页面 | 双击上键 | 启动 PokeWalk |
 
-屏幕使用英文标签。`CONTROL / 100 Hz` 标注 Taku 全身控制器的输出频率，
-`MODEL / DYNA-2` 标注其世界动作模型，来源为
-[Dyna 官方介绍](https://www.dyna.co/dyna-2.1)第 2.2 节。
-100 Hz 是机器人控制器的输出频率，不是 AI Passport 动画帧率；Dyna-2 指动作模型，
-不是工作流编排器，也不是整个 Dyna-2.1 系统的名称。
+个人主页静置 30 秒后调暗，佩戴时仍能看到姓名和照片。名片页静置 30 秒后调暗，两分钟后熄屏。调暗或熄屏后，第一次按键会恢复亮度。
 
-## 渲染与资源
+## 随身宝可梦探索（PokeWalk）
 
-电脑负责组装和渲染模型。ESP32-C3 从应用 Flash 读取 72 张打包的 RGB565 图片，
-无需载入 GLB，也不在 RAM 中保存整段动画。每张图片为 160 × 216 像素，
-帧序列共 4,976,640 字节，每帧旋转 5 度，目标每秒 12 帧、每 6 秒转一圈。
+开机默认显示胸牌。在任意胸牌页面双击上键进入游戏，第一次游玩时选择初始伙伴。游戏首页用上、下键选中 `Badge` 再按确定，或直接长按下键，即可保存进度并重启回胸牌。再次进入时继续之前的存档。在开场或选择初始伙伴时，也可以长按上键提前回胸牌。
 
-应用复用开发板的 LVGL 分块绘图缓冲区。实际帧率、显示质量和耗电仍需在设备上测量。
-保留默认的 NVS／PHY／factory 分区布局。应用不依赖 Wi-Fi、蓝牙、音频播放或持久化设置。
+首次构建会从 Luobata 的上游仓库获取固定版本 `e1986592c5cd`，在本地应用返回胸牌的适配补丁。游戏程序和素材随上游版本一起构建，相关素材署名见上游项目。[PokeWalk 源码](https://github.com/Luobata/ESP32-PokemonGo/tree/e1986592c5cd93ea40099098c381d0a8113ebb0a)
 
-素材来源和重新生成方式见[素材清单](assets/README.zh_CN.md#taku-旋转档案)。
-第三方 Taku 模型及其渲染衍生图仍保留上游权利；下载文件未附带单独的模型再分发许可。
+## 机器人动画
+
+POKE 会双手一起招手，再左右轮流领挥。每只手在脸旁单独领挥两秒多。交接时两手会一起挥一小段，随后另一只手用约 1.7 秒缓缓降到胸前，肘部一直保持弯曲。镜头在正面附近放慢，能看到每只 Aipom 手上的拇指、食指和宽指片，随后拉远展示整机旋转。短按上键，镜头转到正面近景，两手用食指和拇指围出心形，一颗半透明的像素爱心从指尖之间舒展开来。透过哑光的品牌粉色心面可以看见手指，右下侧颜色稍深的阶梯边缘让爱心有了厚度。爱心先重后轻地跳动两下，随后随双手松开而淡出。机身和背景保持招手时的亮度。机身外观取自提供的 STEP，每条七轴臂和每只六关节手按 POKE v0.3.1 的 URDF 运动。
+
+挥手每秒播放 12 帧，12 秒完成一圈。每张 160 × 216 的挥手画面分为上下两个裁去空白的区域。ESP32-C3 从 Flash 按需无损解码可见的 RGB565 像素，每条最多八行，每个打开的图像最多使用 2,560 字节的像素缓冲。比心使用 30 帧，定格时在 80 × 80 像素的局部播放心跳，再倒序回到招手姿势。两段动画共用同一正面起始姿势，角度读数与镜头的实际位置同步。
+
+## 制作个人胸牌
+
+将个人照片和吉祥物 PNG 原图放入 Git 已忽略的 `assets/private/poke_card/`。在本地将 `CONTACT_NAME` 设为胸牌上显示的姓名，将 `CONTACT_PHONE` 设为带 `+` 和国家码的国际手机号。个人主页的横排标志和固件中的标志蒙版都来自官方 RGB 标志 ZIP。在仓库根目录先生成两个品牌文件，再打包页面。
+
+```sh
+python3.12 -m venv build/poke-card-venv
+build/poke-card-venv/bin/python -m pip install -r tools/poke_card/requirements.txt
+build/poke-card-venv/bin/python tools/pack_poke_brand.py /path/to/POKE-logos.zip
+build/poke-card-venv/bin/python tools/poke_card/pack.py \
+  --photo assets/private/poke_card/portrait.jpg --name "$CONTACT_NAME" \
+  --mascot assets/private/poke_card/mascot.png --phone "$CONTACT_PHONE"
+```
+
+`pack.py` 会生成固件使用的 `home.rgb565`、`contact.rgb565` 和各页的 PNG 预览。要使用已有的联系二维码，将 `--phone "$CONTACT_PHONE"` 换成 `--qr-image assets/private/poke_card/code.png`。可用 `--font` 指定字体，用 `--output` 指定输出目录。
+
+## 通过 NFC 分享联系人
+
+如需通过 NFC 分享同一位联系人的姓名和手机号，可运行以下命令。
+
+```sh
+python3 tools/poke_card/nfc.py --phone "$CONTACT_PHONE" --name "$CONTACT_NAME" --vcard-tag
+```
+
+胸牌内的 NTAG213 为无源 NFC 标签，需要单独写入。上述 NFC 命令会在 `build/poke-card/nfc/` 生成文件。使用支持 NFC 的手机或外部写入器写入一条 NDEF 消息，再读回核对。选 `phone.ndef` 可分享手机号，选 `contact.ndef` 可向支持 vCard 的手机分享联系人，同目录的 `contact.vcf` 也可作为文件导入。若写入器接受 Type 2 标签的用户区字节，对应的 `.tlv` 从第 4 页起写入。如有公开的个人主页，也可用 `python3 tools/poke_card/nfc.py --url "$CARD_URL"` 生成 HTTPS 链接记录。
 
 ## 构建与测试
 
-公开分支仅包含应用代码、文档和素材工具。Taku 原始模型、关节／姿态数据、
-渲染图片、动画帧及生成的固件均保留在本地，并已排除出 Git。
-全新克隆不包含编译 Taku 固件所需的素材。
+原始 STEP、POKE 模型网格和渲染素材保存在本地。构建固件前需先生成两段动作的帧包。见[素材清单](assets/README.zh_CN.md#poke-robotics-动作素材)。
 
-在获准的本地使用范围内，先安装 **Node.js 20+** 和 Chrome／Chromium
-（必要时用 `CHROME_PATH` 指定浏览器），再准备素材：
+如需重新生成视图，请使用原始 STEP，以及包含固定修订的本地 robot-descriptions 仓库。[POKE 机器人模型](https://github.com/songshuguifish/robot-descriptions/tree/6c5338e3ad530884491a3e76c8324c8dc7121087/models/poke_v0_3_1_simplified)
 
 ```sh
-npm --prefix tools/taku ci
-npm --prefix tools/taku run fetch-assets
-npm --prefix tools/taku run render
-npm --prefix tools/taku run verify
+mkdir -p assets/models/body1014
+cp "/path/to/本体1014.stp" assets/models/body1014/body1014.stp
+git -C "/path/to/robot-descriptions" archive 6c5338e3ad530884491a3e76c8324c8dc7121087 \
+  models/poke_v0_3_1_simplified/poke_v0_3_1_simplified.urdf \
+  models/poke_v0_3_1_simplified/assets/visual | tar -x -C assets/models/body1014 --strip-components 1
+python3.12 -m venv build/body1014-venv
+build/body1014-venv/bin/python -m pip install -r tools/body1014/requirements.txt
+build/body1014-venv/bin/python tools/body1014/render.py
 ```
 
-下载步骤会核对固定的源文件哈希，仅在显式调用时执行；构建和 CI 不会自动下载素材。
-已有的本地素材可以直接复用，无需重新下载或渲染。
-
-激活 **ESP-IDF 5.5.3**，然后运行：
+在项目目录下激活 ESP-IDF 5.5.3，运行完整检查。
 
 ```sh
-./tools/validate.sh --static
 ./tools/validate.sh
 ```
 
-完整检查包括应用状态测试、保留的 BSP 测试、固件编译、合并镜像校验和匹配调试符号的归档。
-产物为 `build/FoloToy-AI-Passport-full.bin`。
-静态检查可在仅含源码的克隆中运行；全部素材缺失时，素材测试会明确报告跳过。
-素材不完整或校验失败时仍会报错。完整检查和固件检查必须使用本地素材；
-输出固件包含模型渲染帧，不属于本次公开上传的源码内容。
+检查会核对帧尺寸、哈希和边缘留白，运行主机测试，为 8 MB ESP32-C3 构建固件，并校验合并镜像 `build/FoloToy-AI-Passport-full.bin`。
 
-若要在电脑上检查真实 LVGL 界面，可使用固件构建已安装的固定版本 LVGL 源码，
-或传入 `-DTAKU_LVGL_SOURCE=/path/to/lvgl-9.5.0`：
+## 桌面预览
+
+固件构建安装好 LVGL 后，可以在电脑上运行同一份界面代码，从实际帧缓冲生成预览。导出 PNG 和 GIF 需要 Pillow。
 
 ```sh
-cmake -S tools/taku_preview -B build/taku-host -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/taku-host --parallel
-mkdir -p build/taku-preview
-build/taku-host/taku_preview build/taku-preview
-python3 tools/taku_preview/export.py
+cmake -S tools/turntable_preview -B build/turntable-host
+cmake --build build/turntable-host --parallel
+mkdir -p build/turntable-preview
+build/turntable-host/turntable_preview build/turntable-preview
+python3 tools/turntable_preview/export.py
 ```
 
-最后一步需要 Pillow，生成 `build/taku-preview/taku-ui.gif` 和 PNG。
-截图使用实际界面源码、字体、RGB565 解码器及屏幕圆角几何；示例电量仅用于展示。
+打开 `build/turntable-preview/poke-robotics.gif` 可看到开机标志、个人主页和机器人动作。预览中的电量为模拟值。
 
-烧录需要明确授权。合并镜像写入 `0x0`，可能重置已存数据，详见[烧录策略](docs/development/engineering/firmware-layout.zh_CN.md#烧录与存储数据)。
-构建通过不等于硬件验收通过。
+## 烧录胸牌和游戏
 
-实机需检查完整旋转及循环衔接、正面／侧面／背面切换、暂停与继续、唤醒操作、
-电量不可用时的降级、屏幕圆角裁切，以及反复按键和动画播放时的内存稳定性。
+完整检查通过后会输出 `build/pokewalk-bundles/` 下已校验的分段包目录。在已激活的 ESP-IDF 环境中，将 `BUNDLE` 设为该目录，将 `ESPPORT` 设为设备的 USB 串口，然后从仓库根目录运行以下命令。
 
-开发规则：[AGENTS.zh_CN.md](AGENTS.zh_CN.md)。硬件与 BSP 参考：[文档索引](docs/README.zh_CN.md)。
+```sh
+python tools/pokewalk/check_bundle.py --verify "${BUNDLE:?}" &&
+    (cd "$BUNDLE" && python -m esptool --chip esp32c3 --port "${ESPPORT:?}" write_flash @flash_args)
+```
+
+五个分段分别更新引导程序、分区表、胸牌、启动选择和游戏。在本项目的分区布局下，存档、Wi-Fi、身份和恢复区都会保留。只有当设备现有引导程序和分区表与此布局兼容、且已安装另一应用时，才可单独写入一个应用镜像。将合并镜像从 `0x0` 连续写入会覆盖中间的数据区。[烧录与存储数据](docs/development/engineering/firmware-layout.zh_CN.md#烧录与存储数据)
+
+实机验收时，进入游戏选好伙伴，保存回胸牌，再进游戏确认伙伴仍在。

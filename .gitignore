@@ -4,10 +4,23 @@ sdkconfig.old
 managed_components/
 .vscode/
 .idea/
+__pycache__/
+*.pyc
 
 # Third-party Taku source assets and rendered derivatives stay local.
 /assets/models/taku/
 /assets/images/taku/
+
+# User-supplied STEP and its rendered images stay on the local workstation.
+/assets/models/body1014/
+/assets/images/body1014/
+
+# Generated locally from the supplied RGB logo archive.
+/assets/images/poke-card-lockup.png
+/main/poke_brand_assets.c
+
+# Locally personalized badge images and contact records.
+/assets/private/poke_card/
 
 # Generated repository-local links; canonical skill sources live in skills/.
 /.agents/skills/passport-develop

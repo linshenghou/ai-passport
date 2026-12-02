@@ -1,0 +1,34 @@
+#if defined(__APPLE__)
+.section __TEXT,__const
+#define SYM(name) _##name
+#else
+.section .rodata.turntable_frames,"a",@progbits
+#define SYM(name) name
+#endif
+
+.balign 4
+.global SYM(turntable_frames_start)
+.global SYM(turntable_frames_end)
+SYM(turntable_frames_start):
+.incbin "@TURNTABLE_FRAME_FILE@"
+SYM(turntable_frames_end):
+#if !defined(__APPLE__)
+.size turntable_frames_start, turntable_frames_end - turntable_frames_start
+#endif
+
+.balign 2
+.global SYM(turntable_azimuth)
+.global SYM(turntable_azimuth_end)
+SYM(turntable_azimuth):
+.incbin "@TURNTABLE_AZIMUTH_FILE@"
+SYM(turntable_azimuth_end):
+.balign 4
+.global SYM(poke_profile_pixels)
+.global SYM(poke_contact_pixels)
+SYM(poke_profile_pixels):
+.incbin "@POKE_PROFILE_FILE@"
+SYM(poke_contact_pixels):
+.incbin "@POKE_CONTACT_FILE@"
+#if !defined(__APPLE__)
+.section .note.GNU-stack,"",@progbits
+#endif

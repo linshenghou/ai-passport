@@ -1,0 +1,176 @@
+diff --git a/firmware/main/CMakeLists.txt b/firmware/main/CMakeLists.txt
+index d30b50f..703d91c 100644
+--- a/firmware/main/CMakeLists.txt
++++ b/firmware/main/CMakeLists.txt
+@@ -11,3 +11,3 @@ endif()
+ idf_component_register(
+-    SRCS "main.c"
++    SRCS "main.c" "badge_exit.c"
+          "ui_pixel.c"
+@@ -74,3 +74,3 @@ idf_component_register(
+     INCLUDE_DIRS "."
+-    REQUIRES esp_http_server lwip esp_app_format esp_partition bsp esp_event esp_hw_support esp_netif esp_timer esp_wifi nvs_flash esp_driver_usb_serial_jtag
++    REQUIRES app_update esp_http_server lwip esp_app_format esp_partition bsp esp_event esp_hw_support esp_netif esp_timer esp_wifi nvs_flash esp_driver_usb_serial_jtag
+     # 资产直接嵌进 app 分区（158.8 KB，占 3MB 的 5%）——
+diff --git a/firmware/main/badge_exit.c b/firmware/main/badge_exit.c
+new file mode 100644
+index 0000000..3f22f9a
+--- /dev/null
++++ b/firmware/main/badge_exit.c
+@@ -0,0 +1,48 @@
++#include "badge_exit.h"
++#include "world.h"
++#include "esp_log.h"
++#include "esp_ota_ops.h"
++#include "esp_system.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include <stdatomic.h>
++
++enum { BADGE_IDLE, BADGE_SAVING, BADGE_FAILED };
++static atomic_int exit_state;
++
++bool badge_select_default(void)
++{
++    const esp_partition_t *badge = esp_partition_find_first(
++        ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, NULL);
++    if (!badge) return false;
++    if (esp_ota_get_boot_partition() == badge) return true;
++    esp_err_t status = esp_ota_set_boot_partition(badge);
++    if (status != ESP_OK)
++        ESP_LOGE("badge_exit", "Selecting badge boot partition: %s", esp_err_to_name(status));
++    return status == ESP_OK;
++}
++
++bool badge_exit_pending(void) { return atomic_load(&exit_state) == BADGE_SAVING; }
++bool badge_exit_failed(void) { return atomic_load(&exit_state) == BADGE_FAILED; }
++
++static void save_and_restart(void *unused)
++{
++    (void)unused;
++    // Before a starter exists, boot resumes using the upstream opening flag.
++    // Never create an empty world save just to leave the starter selection.
++    if ((world_needs_starter() || world_save_for_badge()) && badge_select_default()) {
++        esp_restart();
++    }
++    ESP_LOGE("badge_exit", "Return failed; staying in the game");
++    atomic_store(&exit_state, BADGE_FAILED);
++    vTaskDelete(NULL);
++}
++
++void badge_exit_request(void)
++{
++    if (atomic_exchange(&exit_state, BADGE_SAVING) == BADGE_SAVING) return;
++    if (xTaskCreate(save_and_restart, "badge_exit", 4096, NULL, 4, NULL) != pdPASS) {
++        atomic_store(&exit_state, BADGE_FAILED);
++        ESP_LOGE("badge_exit", "Insufficient memory for save worker");
++    }
++}
+diff --git a/firmware/main/badge_exit.h b/firmware/main/badge_exit.h
+new file mode 100644
+index 0000000..ff64883
+--- /dev/null
++++ b/firmware/main/badge_exit.h
+@@ -0,0 +1,9 @@
++#pragma once
++
++#include <stdbool.h>
++
++// Return to the badge on the next power-on, even if the game is interrupted.
++bool badge_select_default(void);
++void badge_exit_request(void);
++bool badge_exit_pending(void);
++bool badge_exit_failed(void);
+diff --git a/firmware/main/main.c b/firmware/main/main.c
+index abb6328..22d6796 100644
+--- a/firmware/main/main.c
++++ b/firmware/main/main.c
+@@ -1 +1,2 @@
++#include "badge_exit.h"
+ #include "display_settings.h"
+@@ -143,2 +144,4 @@ void app_main(void) {
+     esp_err_t quiet = bsp_audio_boot_quiet();
++    // Choose the badge before any operation which can trigger a game restart.
++    if (!badge_select_default()) ESP_LOGW(TAG, "Could not arm return to badge");
+     console_record_init();
+diff --git a/firmware/main/nav.c b/firmware/main/nav.c
+index 232b42a..6788c1b 100644
+--- a/firmware/main/nav.c
++++ b/firmware/main/nav.c
+@@ -6,2 +6,3 @@
+
++#include "badge_exit.h"
+ #include "nav.h"
+@@ -128,3 +129,8 @@ void nav_key(bsp_btn_t btn, bsp_btn_ev_t ev)
+ {
+-    if (screen_idle_filter_key(btn, ev)) return;
++    if (badge_exit_pending() || screen_idle_filter_key(btn, ev)) return;
++    if (s_entered && (s_cur == PAGE_OPENING || s_cur == PAGE_STARTER) &&
++        btn == BSP_BTN_UP && ev == BSP_BTN_LONG) {
++        badge_exit_request();
++        return;
++    }
+     if (evolution_ui_key(btn, ev)) return;
+diff --git a/firmware/main/play_idle.c b/firmware/main/play_idle.c
+index 2146972..b0ad848 100644
+--- a/firmware/main/play_idle.c
++++ b/firmware/main/play_idle.c
+@@ -1 +1,2 @@
++#include "badge_exit.h"
+ #include "language.h"
+@@ -161,6 +162,21 @@ static void draw_band(int band_y, int8_t breath)
+     else language_snprintf(buf,sizeof(buf),"体能回满约%u分钟",wait);
+-    game_ui_text_centered(band_y,12,PROGRESS_Y,216,16,buf,GAME_UI_MUTED);
+-
+-    static const char *const actions[] = {"照料", "菜单", "遭遇"};
+-    game_ui_actions(band_y, actions, 3, s_action);
++    const char *progress = badge_exit_failed() ? "Exit failed - retry Badge" :
++                           badge_exit_pending() ? "Saving..." : buf;
++    game_ui_text_centered(band_y,12,PROGRESS_Y,216,16,progress,GAME_UI_MUTED);
++
++    static const char *const actions[] = {"照料", "菜单", "遭遇", "Badge"};
++    if (language_get() == LANGUAGE_JA) {
++        // Japanese labels need 48, 64, 32 and 40 pixels, plus a 10px cursor per item.
++        game_ui_box(band_y, 0, 280, 240, 40);
++        int x = 8;
++        for (unsigned i = 0; i < 4; ++i) {
++            int width = 10 + render_text_width(language_text(actions[i]));
++            game_ui_text_centered(band_y, x + 10, 294, width - 10, 16, actions[i],
++                                  i == s_action ? GAME_UI_INK : GAME_UI_MUTED);
++            if (i == s_action) game_ui_cursor(band_y, x, 298);
++            x += width;
++        }
++    } else {
++        game_ui_actions(band_y, actions, 4, s_action);
++    }
+     #undef Y
+@@ -286,4 +302,8 @@ void play_idle_key(bsp_btn_t btn, bsp_btn_ev_t ev)
+ {
++    if (nav_return(btn, ev) || (nav_confirm(btn, ev) && s_action == 3)) {
++        badge_exit_request();
++        return;
++    }
+     if (nav_direction(btn, ev)) {
+-        s_action = nav_list_selection(btn, ev, 3, s_action);
++        s_action = nav_list_selection(btn, ev, 4, s_action);
+         for (int y=240;y<SCR_H;y+=BAND_H) draw_band(y, BREATH[s_breath_i]);
+diff --git a/firmware/main/world.c b/firmware/main/world.c
+index 2a9dcf9..a038ee8 100644
+--- a/firmware/main/world.c
++++ b/firmware/main/world.c
+@@ -1502,2 +1502,7 @@ bool world_debug_spawn(void)
+
++bool world_save_for_badge(void)
++{
++    return save_now("badge");
++}
++
+ void world_debug_save(void)
+diff --git a/firmware/main/world.h b/firmware/main/world.h
+index 89a7a49..8f094c3 100644
+--- a/firmware/main/world.h
++++ b/firmware/main/world.h
+@@ -243,2 +243,3 @@ bool world_debug_spawn(void);
+ void world_debug_save(void);
++bool world_save_for_badge(void);
+ // Caller holds UI lock (dungeon/settings writers); checkpoint and copy under save lock.
