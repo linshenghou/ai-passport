@@ -5,6 +5,10 @@ managed_components/
 .vscode/
 .idea/
 
+# Third-party Taku source assets and rendered derivatives stay local.
+/assets/models/taku/
+/assets/images/taku/
+
 # Generated repository-local links; canonical skill sources live in skills/.
 /.agents/skills/passport-develop
 /.agents/skills/passport-setup

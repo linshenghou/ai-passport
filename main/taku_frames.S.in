@@ -1,0 +1,9 @@
+/* Firmware-only binary inclusion. No full-frame array lives in internal RAM. */
+.section .rodata.taku_frames,"a",@progbits
+.balign 4
+.global taku_frames_start
+.global taku_frames_end
+taku_frames_start:
+.incbin "@TAKU_FRAME_FILE@"
+taku_frames_end:
+.size taku_frames_start, taku_frames_end - taku_frames_start

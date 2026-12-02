@@ -1,0 +1,19 @@
+#if defined(__APPLE__)
+.section __TEXT,__const
+.balign 4
+.global _taku_frames_start
+.global _taku_frames_end
+_taku_frames_start:
+.incbin "@TAKU_FRAME_FILE@"
+_taku_frames_end:
+#else
+.section .rodata.taku_frames,"a",@progbits
+.balign 4
+.global taku_frames_start
+.global taku_frames_end
+taku_frames_start:
+.incbin "@TAKU_FRAME_FILE@"
+taku_frames_end:
+.size taku_frames_start, taku_frames_end - taku_frames_start
+.section .note.GNU-stack,"",@progbits
+#endif

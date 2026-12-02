@@ -1,0 +1,30 @@
+{
+  "schema": "ai-passport.taku-source.v1",
+  "source_page": "https://www.dyna.co/dyna-2.1",
+  "author": "Dyna Robotics",
+  "retrieved_date": "2026-11-13",
+  "license": "No asset-specific redistribution license was present in the model metadata or source page at retrieval. These are publicly served Dyna website assets, not asserted to be open-source assets.",
+  "files": [
+    {
+      "file": "body.glb",
+      "url": "https://www.dyna.co/assets/we/dvt1_body.glb.txt",
+      "encoding": "base64",
+      "bytes": 1445136,
+      "sha256": "553a4e5df59b121e7c86f39954b06fcaeeeec0ba299a19fa198e5c32ac0c79e3"
+    },
+    {
+      "file": "kinematics.json",
+      "url": "https://www.dyna.co/assets/we/dvt1_kin.json",
+      "encoding": "raw",
+      "bytes": 8886,
+      "sha256": "02505a774c55fb3f998265e32840bffd86fba690bd4c9e1af857663ca39ec83f"
+    },
+    {
+      "file": "trajectory.json",
+      "url": "https://www.dyna.co/assets/we/damping_traj.json",
+      "encoding": "raw",
+      "bytes": 14207,
+      "sha256": "81cd843734241e26a2938d250cafd4f5ea960bab7a7d319ab10f174b335a17e8"
+    }
+  ]
+}

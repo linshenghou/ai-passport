@@ -31,6 +31,53 @@
 - 许可允许时保留可编辑源文件，并记录来源与许可。
 - 图片中不得包含设备二维码秘密、凭证或个人数据。
 
+## Taku 旋转档案
+
+Taku 源素材和渲染衍生文件仅保留在本地。整个 `assets/models/taku/` 与
+`assets/images/taku/` 目录均排除出 Git；公开分支仅包含工具及来源网址／校验值元数据。
+
+| 素材 | 格式与用途 |
+| --- | --- |
+| `models/taku/body.glb` | 原始 Draco 压缩模型，由 Dyna 的 Base64 响应解码，共 1,445,136 字节。 |
+| `models/taku/kinematics.json` · `trajectory.json` | 官方连杆层级与默认关节姿态。 |
+| [`tools/taku/sources.json`](../tools/taku/sources.json) | 公开的来源网址、源文件哈希、获取日期与许可说明，不含模型或姿态内容。 |
+| `images/taku/turntable.rgb565` | 72 张不透明的 160 × 216 图片，RGB565 小端、逐行排列，每帧 69,120 字节，总计 4,976,640 字节，嵌入应用只读 Flash。 |
+| `images/taku/manifest.json` | 尺寸、角度与帧号约定、源文件与帧哈希、渲染配置及浏览器版本。 |
+| `images/taku/front.png` | 同一管线生成的正面参考图。 |
+
+来源：[Dyna 的 Taku 介绍](https://www.dyna.co/dyna-2.1)、
+[模型](https://www.dyna.co/assets/we/dvt1_body.glb.txt)、
+[关节层级](https://www.dyna.co/assets/we/dvt1_kin.json)和
+[默认姿态](https://www.dyna.co/assets/we/damping_traj.json)。
+未发现专门的模型再分发许可。模型及渲染衍生图仍保留上游权利，
+本仓库的 MIT 许可不能证明这些素材也采用该许可。
+
+渲染器按官方关节和默认姿态组装模型，再沿用官网查看器的白色机身、浅色面罩、
+银灰关节外壳、深色轮胎／夹爪细节及双眼贴花形状。
+以官方 [Taku 渲染图](https://www.dyna.co/assets/research/we-ingredients-taku-render.png)为视觉参考，
+通过中性灯光保留白色观感。
+固定正交相机容纳所有角度，3 倍超采样后量化为 RGB565。
+背景 `#080A0D` 量化为 `0x0841`。帧 0／18／36／54 分别是正面／侧面／背面／另一侧，
+每步 5 度。原始 GLB 不包含内嵌动画片段。
+
+在获准的本地使用范围内，使用 Node.js 20+ 和本机 Chrome／Chromium 下载并重新生成：
+
+```sh
+cd tools/taku
+npm ci
+npm run fetch-assets
+npm run render
+npm run verify
+```
+
+可用 `CHROME_PATH` 指定浏览器路径。依赖版本锁定在 `tools/taku/package-lock.json`，
+清单记录实际浏览器版本。浏览器或 GPU 变化可能改变像素哈希，重新生成后应检查多视角拼图并重跑检查。
+PNG／GIF 预览输出到 `build/taku-preview/`。
+本地素材齐全时，静态检查无需 Node.js 即可核对二进制尺寸、源文件／帧哈希、
+固件尺寸约定、帧差异及清晰边缘。全部素材缺失时静态检查会明确跳过素材测试；
+素材不完整则报错。固件检查始终要求本地素材齐全。
+参见[应用说明](../README.zh_CN.md)。
+
 ## 音乐与音效（music）
 
 可复用的音乐与音效源码放在 `music/`。
