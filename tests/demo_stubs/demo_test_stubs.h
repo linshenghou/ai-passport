@@ -47,8 +47,7 @@ BaseType_t xSemaphoreGive(SemaphoreHandle_t sem);
 BaseType_t xSemaphoreTake(SemaphoreHandle_t sem, TickType_t ticks);
 void vSemaphoreDelete(SemaphoreHandle_t sem);
 
-typedef enum { BSP_BTN_UP, BSP_BTN_DOWN, BSP_BTN_OK } bsp_btn_t;
-typedef enum { BSP_BTN_PRESS, BSP_BTN_CLICK, BSP_BTN_DOUBLE, BSP_BTN_LONG, BSP_BTN_RELEASE } bsp_btn_ev_t;
+#include "../../components/bsp/include/bsp_button_events.h"
 int bsp_button_read_mv(void);
 esp_err_t bsp_button_prepare_deep_sleep(int *level);
 // Voltage the key pad reports in host tests; set it to a pressed window to drive

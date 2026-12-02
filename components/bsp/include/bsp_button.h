@@ -2,25 +2,8 @@
 // 三个按键共用一个 ADC 引脚,靠分压电阻区分。电压窗口见 bsp_pins.h。
 #pragma once
 
+#include "bsp_button_events.h"
 #include "esp_err.h"
-
-// 按键索引。数量用 bsp_pins.h 的 BSP_BTN_COUNT(硬件属性,归引脚表管),
-// 这里不再定义尾项计数,避免出现 BSP_BTN_COUNT / BSP_BTN_COUNT_ 两个近似名字。
-typedef enum {
-    BSP_BTN_UP = 0,
-    BSP_BTN_DOWN,
-    BSP_BTN_OK,
-} bsp_btn_t;
-
-typedef enum {
-    BSP_BTN_PRESS = 0,   // 按下瞬间(低延迟,适合游戏类即时响应)
-    BSP_BTN_CLICK,       // 单击(按下并抬起)
-    BSP_BTN_DOUBLE,      // 双击
-    BSP_BTN_LONG,        // 长按
-    BSP_BTN_RELEASE,     // 抬起瞬间。加在末尾以保持上列取值不变,但既有回调现在会
-                         // 多收到这一事件:用 switch 分发按键事件的代码需容忍(或忽略)它。
-                         // 深睡按键唤醒后,靠它判断"那颗键是否已松手"。
-} bsp_btn_ev_t;
 
 // 按键事件回调。运行于 button 组件使用的共享 esp_timer 任务,只能入队或执行同等级
 // 的有界操作；勿在其中阻塞、访问 LVGL 或做重活。

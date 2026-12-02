@@ -4,12 +4,19 @@
 #include <stdio.h>
 #include "../components/bsp/src/bsp_button.c"
 
-struct button_dev_t { button_driver_t *driver; bool live; };
+struct button_dev_t {
+    button_driver_t *driver;
+    bool live;
+    button_cb_t callbacks[BUTTON_EVENT_MAX];
+    void *callback_args[BUTTON_EVENT_MAX];
+};
 static struct button_dev_t buttons[BSP_BTN_COUNT];
 static int adc_token, cal_token, adc_live, cal_live, live_buttons;
 static int create_calls, callback_calls, fail_create, fail_callback;
 static int fail_adc, fail_channel, fail_cal, fail_read, fail_convert, fail_delete;
 static int raw_mv, reads, events;
+static bsp_btn_t last_button;
+static bsp_btn_ev_t last_event;
 static int64_t clock_us;
 
 esp_err_t adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t *cfg, adc_oneshot_unit_handle_t *h) {
@@ -89,14 +96,37 @@ esp_err_t iot_button_delete(button_handle_t h) {
     h->live = false; --live_buttons; return ESP_OK;
 }
 esp_err_t iot_button_register_cb(button_handle_t h, button_event_t ev, button_event_args_t *args, button_cb_t cb, void *u) {
-    (void)args; (void)ev;
-    assert(h->live);
+    assert(h->live && ev < BUTTON_EVENT_MAX && !args && !h->callbacks[ev]);
     cb(h, u); // No user callbacks may escape a partial initialization.
-    return ++callback_calls == fail_callback ? ESP_ERR_NO_MEM : ESP_OK;
+    if (++callback_calls == fail_callback) return ESP_ERR_NO_MEM;
+    h->callbacks[ev] = cb;
+    h->callback_args[ev] = u;
+    return ESP_OK;
 }
 static void event_cb(bsp_btn_t btn, bsp_btn_ev_t ev, void *u) {
-    assert(btn == BSP_BTN_OK && ev == BSP_BTN_CLICK && u == &events);
+    assert(u == &events);
+    last_button = btn;
+    last_event = ev;
     ++events;
+}
+static void check_forwarded_events(void) {
+    static const bsp_btn_ev_t expected[BUTTON_EVENT_MAX] = {
+        [BUTTON_PRESS_DOWN] = BSP_BTN_PRESS,
+        [BUTTON_PRESS_UP] = BSP_BTN_RELEASE,
+        [BUTTON_SINGLE_CLICK] = BSP_BTN_CLICK,
+        [BUTTON_DOUBLE_CLICK] = BSP_BTN_DOUBLE,
+        [BUTTON_LONG_PRESS_START] = BSP_BTN_LONG,
+        [BUTTON_PRESS_END] = BSP_BTN_END,
+    };
+    for (unsigned key = 0; key < BSP_BTN_COUNT; ++key) {
+        button_handle_t button = &buttons[key];
+        for (unsigned ev = 0; ev < BUTTON_EVENT_MAX; ++ev) {
+            int before = events;
+            assert(button->callbacks[ev]);
+            button->callbacks[ev](button, button->callback_args[ev]);
+            assert(events == before + 1 && last_button == (bsp_btn_t)key && last_event == expected[ev]);
+        }
+    }
 }
 static void reset_faults(void) {
     fail_adc = fail_channel = fail_cal = fail_read = fail_convert = fail_delete = 0;
@@ -176,7 +206,7 @@ int main(void) {
         reset_faults(); fail_create = i;
         assert(bsp_button_init(event_cb, &events) != ESP_OK); retry_success();
     }
-    for (int i = 1; i <= BSP_BTN_COUNT * 5; ++i) {
+    for (int i = 1; i <= BSP_BTN_COUNT * BUTTON_EVENT_MAX; ++i) {
         reset_faults(); fail_callback = i;
         assert(bsp_button_init(event_cb, &events) != ESP_OK); retry_success();
     }
@@ -188,7 +218,7 @@ int main(void) {
     assert(bsp_button_init(event_cb, &events) != ESP_OK); retry_success();
     assert(events == 0);
     assert(bsp_button_init(event_cb, &events) == ESP_OK);
-    cb_click(NULL, (void *)(intptr_t)BSP_BTN_OK); assert(events == 1);
+    check_forwarded_events();
     check_voltage(0, BSP_BTN_UP); check_voltage(149, BSP_BTN_UP);
     check_voltage(150, BSP_BTN_DOWN); check_voltage(446, BSP_BTN_DOWN);
     check_voltage(447, BSP_BTN_OK); check_voltage(1899, BSP_BTN_OK);
